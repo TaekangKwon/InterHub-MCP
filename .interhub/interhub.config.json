@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "project": {
+    "name": "InterHub-MCP（サンプルカタログ）",
+    "description": "本リポジトリ自身を対象にした最小サンプル。--root にリポジトリルートを指定すると 3 ツールの動作確認ができる。"
+  },
+  "settings": {
+    "relativeBaseFromHub": "",
+    "excludeDirs": ["node_modules", ".git", ".interhub", "dist"],
+    "htmlExt": [".html", ".htm"],
+    "imageExt": [".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".avif"],
+    "docExt": [".md", ".mdx", ".pdf", ".txt", ".csv", ".json", ".xlsx", ".xls"]
+  },
+  "categories": [
+    { "id": "overview", "label": "概要", "icon": "📄", "desc": "リポジトリ概要" },
+    { "id": "guide", "label": "ドキュメント", "icon": "📚", "desc": "ガイド・手順" },
+    { "id": "other", "label": "その他", "icon": "📦", "desc": "未分類" }
+  ],
+  "classCodes": [
+    { "id": "doc", "label": "設計文書", "color": "#60a5fa", "desc": "Markdown/PDF 等のドキュメント" },
+    { "id": "mock", "label": "モックHTML", "color": "#f59e0b", "desc": "画面モックアップ HTML" },
+    { "id": "img", "label": "画像素材", "color": "#34d399", "desc": "画像・アイコン・スクリーンショット" },
+    { "id": "data", "label": "データ", "color": "#a78bfa", "desc": "JSON/CSV 等の構造化データ" },
+    { "id": "other", "label": "その他", "color": "#94a3b8", "desc": "上記以外" }
+  ],
+  "tags": [
+    { "id": "mcp", "label": "MCP", "color": "#60a5fa" },
+    { "id": "usage", "label": "使い方", "color": "#34d399" }
+  ],
+  "folders": [
+    {
+      "id": "f-root",
+      "categoryId": "overview",
+      "label": "リポジトリ直下",
+      "icon": "📁",
+      "path": "",
+      "tags": ["mcp"],
+      "items": [{ "path": "README.md", "label": "README", "classCode": "doc", "tags": ["mcp"] }]
+    },
+    {
+      "id": "f-guides",
+      "categoryId": "guide",
+      "label": "ガイド",
+      "icon": "📁",
+      "path": "docs/guides",
+      "tags": ["usage"],
+      "items": [
+        { "path": "usage_guide.md", "label": "利用ガイド", "classCode": "doc", "tags": ["usage", "mcp"] },
+        { "path": "install_guide.md", "label": "導入・動作確認ガイド", "classCode": "doc", "tags": ["usage"] }
+      ]
+    }
+  ]
+}

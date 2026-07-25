@@ -1,0 +1,16 @@
+# prettier の対象はモノレポのコード資産（.ts/.mjs/.json/.yaml 等）に限定する。
+# 文書・ツール設定は各規約/外部管理に従うため対象外にする。
+
+# 依存・ビルド成果物・生成物
+node_modules/
+**/dist/
+coverage/
+pnpm-lock.yaml
+
+# Markdown は文書規約に従う（Mermaid / 表の整形を prettier に壊させない）
+**/*.md
+
+# ツール設定・メタ（Claude Code / Serena / Playwright が管理）
+.claude/
+.serena/
+.playwright/

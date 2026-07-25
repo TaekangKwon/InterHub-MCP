@@ -1,0 +1,22 @@
+{
+  "name": "interhub-mcp",
+  "version": "0.0.0",
+  "type": "module",
+  "bin": {
+    "interhub-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup"
+  },
+  "dependencies": {
+    "@interhub-mcp/core": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^4.4.3"
+  }
+}

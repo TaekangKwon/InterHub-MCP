@@ -1,0 +1,35 @@
+# 依存・ビルド成果物
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+
+# パッケージ管理・各種キャッシュ
+.pnpm-store/
+.vite/
+.cache/
+coverage/
+
+# 環境変数・秘匿情報（コミットしない）
+.env
+.env.*
+!.env.example
+
+# Playwright CLI のスクリーンショット出力（成果物・無視。設定 .playwright/cli.config.json はコミット対象）
+.screenshots/
+
+# ログ・一時
+*.log
+
+# ローカル開発ツール設定（各自の環境依存・絶対パスを含むためコミットしない）
+.claude/
+.serena/
+.playwright/
+.mcp.json
+.codegraph/
+
+# OS 生成ファイル
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
