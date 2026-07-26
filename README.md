@@ -33,7 +33,7 @@ Two programs, one file between them. They never talk to each other directly.
 | Who uses it | Humans | AI agents (Claude Code, Claude Desktop, Cursor, …) |
 | What it does | Reads md / html / pdf / image / csv / xlsx in one screen; you assign **category**, **class code**, and **tags** | Serves that curation as MCP tools |
 | The catalog | **Writes** it | **Reads** it — never writes |
-| Ships as | [`docs/interhub/interhub-v1.0.0_v5.zip`](docs/interhub/interhub-v1.0.0_v5.zip) ([user guide](docs/interhub/user-guide.ja.md)) | `packages/mcp-server` in this repo |
+| Ships as | [`docs/interhub/interhub-v1.0.0_v5.zip`](docs/interhub/interhub-v1.0.0_v5.zip) ([user guide](docs/interhub/user-guide.md)) | `packages/mcp-server` in this repo |
 
 **The human organizes in a GUI. The AI reads that organization over MCP.**
 
@@ -106,7 +106,7 @@ This produces `packages/mcp-server/dist/index.js` — a single executable file w
 
 Your target folder needs `.interhub/interhub.config.json`. Two ways to get one:
 
-- **With the InterHub extension (intended path).** Install [`docs/interhub/interhub-v1.0.0_v5.zip`](docs/interhub/interhub-v1.0.0_v5.zip) as an unpacked extension in Chrome/Edge, register your project folder, organize your files, then press **💾 Save environment file**. It also auto-saves on change (0.5 s debounce) when it has write permission. See the [InterHub user guide](docs/interhub/user-guide.ja.md).
+- **With the InterHub extension (intended path).** Install [`docs/interhub/interhub-v1.0.0_v5.zip`](docs/interhub/interhub-v1.0.0_v5.zip) as an unpacked extension in Chrome/Edge, register your project folder, organize your files, then press **💾 Save environment file**. It also auto-saves on change (0.5 s debounce) when it has write permission. See the [InterHub user guide](docs/interhub/user-guide.md).
 - **By hand.** The format is plain JSON — see [Catalog format](#catalog-format).
 
 This repository ships its own sample catalog at [`.interhub/interhub.config.json`](.interhub/interhub.config.json), so you can point `--root` at the repo root and try everything immediately.
@@ -313,6 +313,8 @@ Only paths **already registered in the catalog** can be read. There is no arbitr
 | `PATH_OUT_OF_ROOT` | Path escapes `--root` | Only paths under `--root` are allowed |
 | `UNSUPPORTED_MEDIA` | Kind not supported in the MVP (PDF) | Planned for a later phase |
 
+The [usage guide](docs/guides/usage_guide.md) walks the same ground from a user's seat: how the AI chains the tools, what a real conversation looks like, and what to do about each error.
+
 ---
 
 ## Security model
@@ -371,8 +373,8 @@ InterHub-MCP/                     # pnpm workspaces monorepo
 │       │   ├── node-file-store.ts  # FileStore over node:fs/promises
 │       │   └── tools/            #   one file per tool
 │       └── tsup.config.ts        #   bundles core inline into a single file
-├── docs/guides/                  # usage & install guides (Japanese)
-├── docs/interhub/                # InterHub extension zip + user guide (ja / ko)
+├── docs/guides/                  # usage & install guides (en / ja / ko)
+├── docs/interhub/                # InterHub extension zip + user guide (en / ja / ko)
 └── .interhub/                    # sample catalog targeting this repo
 ```
 
@@ -408,12 +410,18 @@ Conventions: `core` stays pure TypeScript (enforced by `tsconfig` `lib` and lint
 
 ## Documentation
 
+Every guide below exists in English, Japanese and Korean. The links are the English editions; each page carries a language switcher on its first line.
+
 | Document | Contents |
 | --- | --- |
-| [docs/guides/usage_guide.md](docs/guides/usage_guide.md) | Tool semantics, arguments, return values, errors (Japanese) |
-| [docs/guides/install_guide.md](docs/guides/install_guide.md) | Step-by-step verification from build to Claude Code (Japanese) |
-| [docs/interhub/user-guide.ja.md](docs/interhub/user-guide.ja.md) | InterHub Chrome extension manual (Japanese) |
-| [docs/interhub/user-guide.ko.md](docs/interhub/user-guide.ko.md) | InterHub Chrome extension manual (Korean) |
+| [Usage guide](docs/guides/usage_guide.md) | **Read this to *use* the server.** What each of the three tools does — arguments, the three AND-composed filter axes, return shapes, how a public path is derived, the catalog format with a minimal hand-written example, a worked agent conversation, and every error code with its fix. |
+| [Install guide](docs/guides/install_guide.md) | **Read this to *stand the server up*.** The inside-out verification path — prerequisites → build → unit tests → server start check → test catalog → driving all three tools by hand in MCP Inspector → registering with Claude Code — plus a symptom-to-cause troubleshooting table. |
+| [InterHub extension manual](docs/interhub/user-guide.md) | **Read this to *fill the catalog*.** The Chrome extension that writes it: installation, registering projects and folders, the category / class-code / tag model, the viewer for each file kind, re-scanning after files change, and **💾 Save environment file** — the button that produces `.interhub/interhub.config.json`. |
+
+Other languages:
+
+- **日本語** — [利用ガイド](docs/guides/usage_guide.ja.md) · [導入ガイド](docs/guides/install_guide.ja.md) · [InterHub 取扱説明書](docs/interhub/user-guide.ja.md)
+- **한국어** — [이용 가이드](docs/guides/usage_guide.ko.md) · [도입 가이드](docs/guides/install_guide.ko.md) · [InterHub 사용설명서](docs/interhub/user-guide.ko.md)
 
 ---
 

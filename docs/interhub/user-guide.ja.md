@@ -1,5 +1,7 @@
 # InterHub 取扱説明書
 
+[English](user-guide.md) · **日本語** · [한국어](user-guide.ko.md)
+
 > Interactive HUB Viewer — ローカルに散らばった設計文書・モック・画像・データを 1 つの画面で読む Chrome 拡張
 >
 > この 1 ファイルで導入から活用まで完結します。急いでいる方は [3. 5 分で始める](#3-5-分で始める)から読んでください。
@@ -39,7 +41,7 @@ AI を使って開発を進めていると、文書が爆発的に増えます�
 
 **元ファイルを変更しません。** InterHub で「削除」と表示される操作はすべて *一覧から外す* ことです。ディスク上のファイルはそのまま残ります。拡張がディスクへ書き込むのは自身の設定ファイル（`interhub.config.json` と MCP 連携用の `.interhub/interhub.config.json`）だけで、あなたの文書ファイルは読むだけです。
 
-**人が整理した結果を AI も読めます。** あなたが付けた分類コードとタグは、姉妹プロジェクト [InterHub-MCP](../../README.md) を通じて Claude Code などの AI エージェントへそのまま渡ります。→ [9 章](#9-設定のバックアップ移行mcp-連携)
+**人が整理した結果を AI も読めます。** あなたが付けた分類コードとタグは、姉妹プロジェクト [InterHub-MCP](../../README.ja.md) を通じて Claude Code などの AI エージェントへそのまま渡ります。→ [9 章](#9-設定のバックアップ移行mcp-連携)
 
 ---
 
@@ -373,7 +375,7 @@ HTML ファイルは **sandbox iframe** に隔離して表示します。他人�
 
 ### 💾 環境ファイル保存 — AI エージェントへ渡す
 
-**💾 環境ファイル保存** を押すと、プロジェクトフォルダ内の `.interhub/interhub.config.json` へカタログを書き出します。このファイルが [InterHub-MCP](../../README.md) との接点です。
+**💾 環境ファイル保存** を押すと、プロジェクトフォルダ内の `.interhub/interhub.config.json` へカタログを書き出します。このファイルが [InterHub-MCP](../../README.ja.md) との接点です。
 
 ```
 プロジェクトフォルダ/
@@ -399,7 +401,7 @@ InterHub-MCP を Claude Code に接続しておけば、AI はこのカタログ
 - 向きは **片方向だけ** です。拡張 → ファイル。ファイルを手で編集しても拡張側へは戻りません。
 - `.interhub` は既定でスキャン除外に入っているため、カタログ自身が一覧に現れることはありません。
 
-MCP サーバの導入・設定は [InterHub-MCP 導入ガイド](../guides/install_guide.md) を参照してください。
+MCP サーバの導入・設定は [InterHub-MCP 導入ガイド](../guides/install_guide.ja.md) を参照してください。
 
 ---
 
@@ -476,9 +478,9 @@ MCP サーバの導入・設定は [InterHub-MCP 導入ガイド](../guides/inst
 
 ### D. 併せて読む文書
 
-- [InterHub-MCP README](../../README.md) — MCP サーバの概要
-- [InterHub-MCP 使い方](../guides/usage_guide.md) — MCP ツールの使い方
-- [InterHub-MCP 導入ガイド](../guides/install_guide.md) — 導入・動作確認
-- 韓国語版: [user-guide.ko.md](user-guide.ko.md)
+- [InterHub-MCP README](../../README.ja.md) — MCP サーバの概要
+- [InterHub-MCP 利用ガイド](../guides/usage_guide.ja.md) — MCP ツールの使い方
+- [InterHub-MCP 導入ガイド](../guides/install_guide.ja.md) — 導入・動作確認
+- 英語版: [user-guide.md](user-guide.md) ／ 韓国語版: [user-guide.ko.md](user-guide.ko.md)
 
 InterHub 本体の設計文書（要求定義・機能仕様・UI 設計・ADR など）は InterHub リポジトリの `docs/plan/` にあります。

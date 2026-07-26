@@ -1,5 +1,7 @@
 # InterHub 사용설명서
 
+[English](user-guide.md) · [日本語](user-guide.ja.md) · **한국어**
+
 > Interactive HUB Viewer — 로컬에 흩어진 설계 문서·목업·이미지·데이터를 한 화면에서 보는 Chrome 확장
 >
 > 이 문서 하나만 읽으면 설치부터 활용까지 끝납니다. 급하면 [3. 5분 만에 시작하기](#3-5분-만에-시작하기)부터 보세요.
@@ -39,7 +41,7 @@ AI로 개발을 하다 보면 문서가 폭발적으로 늘어납니다. 요구�
 
 **원본을 바꾸지 않습니다.** InterHub에서 "삭제"라고 표시된 동작은 전부 *목록에서 빼는* 것입니다. 디스크의 파일은 그대로 남습니다. 확장이 디스크에 쓰는 것은 자기 설정 파일(`interhub.config.json`과 MCP 연동용 `.interhub/interhub.config.json`)뿐이며, 여러분의 문서 파일은 읽기만 합니다.
 
-**사람이 정리한 결과를 AI도 읽을 수 있습니다.** 여러분이 붙인 분류 코드와 태그는 자매 프로젝트 [InterHub-MCP](../../README.md)를 통해 Claude Code 같은 AI 에이전트에게 그대로 전달됩니다. → [9장](#9-설정-백업--이동--mcp-연동)
+**사람이 정리한 결과를 AI도 읽을 수 있습니다.** 여러분이 붙인 분류 코드와 태그는 자매 프로젝트 [InterHub-MCP](../../README.ko.md)를 통해 Claude Code 같은 AI 에이전트에게 그대로 전달됩니다. → [9장](#9-설정-백업--이동--mcp-연동)
 
 ---
 
@@ -375,7 +377,7 @@ HTML 파일은 **샌드박스 iframe**에 격리해서 표시합니다. 남이 �
 
 ### 💾 환경 파일 저장 — AI 에이전트에게 넘기기
 
-**💾 환경 파일 저장**을 누르면 프로젝트 폴더 안의 `.interhub/interhub.config.json`에 카탈로그를 씁니다. 이 파일이 [InterHub-MCP](../../README.md)와의 접점입니다.
+**💾 환경 파일 저장**을 누르면 프로젝트 폴더 안의 `.interhub/interhub.config.json`에 카탈로그를 씁니다. 이 파일이 [InterHub-MCP](../../README.ko.md)와의 접점입니다.
 
 ```
 프로젝트 폴더/
@@ -401,7 +403,7 @@ InterHub-MCP를 Claude Code에 연결해 두면, AI가 이 카탈로그를 통�
 - 방향은 **한쪽뿐**입니다. 확장 → 파일. 파일을 손으로 고쳐도 확장으로 되돌아오지 않습니다.
 - `.interhub`는 스캔 제외 목록에 기본으로 들어 있어서, 카탈로그 자신이 목록에 나타나지는 않습니다.
 
-MCP 서버 설치·설정은 [InterHub-MCP 도입 가이드](../guides/install_guide.md)를 참고하세요.
+MCP 서버 설치·설정은 [InterHub-MCP 도입 가이드](../guides/install_guide.ko.md)를 참고하세요.
 
 ---
 
@@ -478,9 +480,9 @@ MCP 서버 설치·설정은 [InterHub-MCP 도입 가이드](../guides/install_g
 
 ### D. 함께 보면 좋은 문서
 
-- [InterHub-MCP README](../../README.md) — MCP 서버 개요
-- [InterHub-MCP 사용 가이드](../guides/usage_guide.md) — MCP 도구 사용법
-- [InterHub-MCP 도입 가이드](../guides/install_guide.md) — 설치·동작 확인
-- 일본어판: [user-guide.ja.md](user-guide.ja.md)
+- [InterHub-MCP README](../../README.ko.md) — MCP 서버 개요
+- [InterHub-MCP 이용 가이드](../guides/usage_guide.ko.md) — MCP 도구 사용법
+- [InterHub-MCP 도입 가이드](../guides/install_guide.ko.md) — 설치·동작 확인
+- 영어판: [user-guide.md](user-guide.md) / 일본어판: [user-guide.ja.md](user-guide.ja.md)
 
 InterHub 본체의 설계 문서(요구정의·기능명세·UI 설계·ADR 등)는 InterHub 저장소의 `docs/plan/` 에 있습니다.

@@ -1,151 +1,153 @@
-# InterHub-MCP 導入・動作確認ガイド
+# InterHub-MCP Install & Verification Guide
+
+**English** · [日本語](install_guide.ja.md) · [한국어](install_guide.ko.md)
 
 ## TL;DR
-- 確認は「内側から外側へ」段階的に：ビルド → 単体テスト → サーバー起動 → MCP Inspector で手動実行 → Claude Code 登録。
-- MCP が初めてなら **Step 5（MCP Inspector）** で「動いた」を目視してから Claude Code に繋ぐのが安全。
-- 本リポジトリにはサンプルカタログが同梱されているため、外部の文書を用意しなくても一通り試せる。
+- Verify from the inside out: build → unit tests → server starts → drive the tools by hand in MCP Inspector → register with Claude Code.
+- If MCP is new to you, get a visible "it works" at **Step 5 (MCP Inspector)** before you connect Claude Code.
+- This repository ships its own sample catalog, so you can walk through everything without preparing any external documents.
 
-利用者向けの仕様説明（ツールの引数・返り値・エラーコード）は [usage_guide.md](usage_guide.md)、全体像は [../../README.md](../../README.md) を参照。
+For the user-facing specification (tool arguments, return values, error codes) see [usage_guide.md](usage_guide.md); for the big picture see [../../README.md](../../README.md).
 
 ---
 
-## 1. 前提
+## 1. Requirements
 
-| 項目 | 内容 |
+| Item | Detail |
 | --- | --- |
-| ランタイム | Node.js **22 以上**（`tsup` / `pdfjs-dist` legacy の要件） |
-| パッケージ管理 | pnpm（Node 同梱の `corepack` 経由で呼べる） |
-| エージェント | Claude Code など stdio 対応の MCP クライアント |
-| 実装範囲 | 読み取り 3 ツール（`list_documents` / `search_documents` / `get_document`） |
+| Runtime | Node.js **22 or newer** (required by `tsup` / `pdfjs-dist` legacy) |
+| Package manager | pnpm (callable through `corepack`, which ships with Node) |
+| Agent | Claude Code or any other stdio-capable MCP client |
+| Scope | Three read tools (`list_documents` / `search_documents` / `get_document`) |
 
-`pnpm` が PATH に無い環境では、以下すべての `pnpm ...` を **`corepack pnpm ...`** に読み替えてください。
+If `pnpm` is not on your PATH, read every `pnpm ...` below as **`corepack pnpm ...`**.
 
 ---
 
-## 2. 動作確認の全体像
+## 2. The verification path
 
-MCP は「AI に登録する前に、サーバー単体で正しく応答するか」を先に確かめられます。いきなり Claude Code に繋がず、**内側から外側へ**段階的に確認するのが安全です。
+With MCP you can confirm that the server answers correctly *before* registering it with an AI. Rather than jumping straight to Claude Code, work **from the inside out**.
 
 ```text
-Step0 前提確認 → Step1 ビルド → Step2 単体テスト（ロジック正当性）
-   → Step3 サーバー起動チェック → Step4 テスト用カタログ準備
-   → Step5 MCP Inspector で3ツールを手動実行 ★ここで「動いた」を目視
-   → Step6 Claude Code に登録して会話で確認
+Step0 prerequisites → Step1 build → Step2 unit tests (logic correctness)
+   → Step3 server start check → Step4 prepare a test catalog
+   → Step5 drive the three tools in MCP Inspector ★ see it work here
+   → Step6 register with Claude Code and confirm in conversation
 ```
 
-以下のコマンド例は **Windows PowerShell** 表記です。macOS / Linux ではパス区切りを `/` に読み替えてください（`New-Item` 等の PowerShell 固有コマンドは Step 4 のみ）。
+The commands below are written for **Windows PowerShell**. On macOS / Linux, read the path separators as `/` (the only PowerShell-specific commands, such as `New-Item`, are in Step 4).
 
 ---
 
-### Step 0. 前提確認
+### Step 0. Check prerequisites
 
 ```powershell
-node -v          # v22 以上であること
-corepack -v      # あればOK（Node 同梱）
+node -v          # must be v22 or newer
+corepack -v      # fine as long as it exists (bundled with Node)
 ```
 
-- `node -v` が v22 未満なら Node.js を更新してください。ここが唯一の環境前提です。
+- If `node -v` reports below v22, update Node.js. This is the only environmental prerequisite.
 
 ---
 
-### Step 1. ビルド（依存導入＋全パッケージビルド）
+### Step 1. Build (install dependencies + build every package)
 
 ```powershell
 corepack pnpm install
 corepack pnpm -r build
 ```
 
-- 成果物 [../../packages/mcp-server/dist/index.js](../../packages/mcp-server/dist/index.js)（core を内包した単一実行ファイル）が生成されれば成功。
+- Success means [../../packages/mcp-server/dist/index.js](../../packages/mcp-server/dist/index.js) exists — a single executable file with `core` bundled in.
 
 ---
 
-### Step 2. ユニットテスト（core ロジックの正当性）
+### Step 2. Unit tests (correctness of the core logic)
 
 ```powershell
 corepack pnpm test
 ```
 
-- Vitest が [../../packages/core/src/](../../packages/core/src/) の純ロジックを実行します。**全 pass なら分類・検索・フィルタの中身は正しい**という土台の確認になります。
-- watch はハングするので使いません（設定で `run` 相当）。
+- Vitest runs the pure logic under [../../packages/core/src/](../../packages/core/src/). **All green means classification, search and filtering are correct** — the foundation everything else stands on.
+- Watch mode hangs, so it is not used (the config runs the equivalent of `run`).
 
 ---
 
-### Step 3. サーバー単体の起動チェック（MCP に繋ぐ前の生存確認）
+### Step 3. Server start check (a liveness test before touching MCP)
 
-まず**わざと失敗**させて、エラーハンドリングが効くか見ます。
+First **fail on purpose** to confirm error handling works.
 
 ```powershell
-# --root 無し → 使い方エラーで即終了するはず
+# no --root → should exit immediately with a usage error
 node .\packages\mcp-server\dist\index.js
 ```
 
-次に、リポジトリ同梱のサンプルカタログ（[../../.interhub/interhub.config.json](../../.interhub/interhub.config.json)）を使い、**リポジトリルートを `--root`** にして起動します。
+Now start it against the sample catalog shipped in this repository ([../../.interhub/interhub.config.json](../../.interhub/interhub.config.json)), passing the **repository root as `--root`**.
 
 ```powershell
-# stdio 待受で無反応 = 正常。Ctrl+C で停止
-node .\packages\mcp-server\dist\index.js --root <このリポジトリの絶対パス>
+# silent, waiting on stdio = correct. Ctrl+C to stop
+node .\packages\mcp-server\dist\index.js --root <absolute path to this repository>
 ```
 
-- stdio サーバーは**標準入力待ちで沈黙**するのが正常です。エラーが出ず固まれば起動成功。`Ctrl+C` で抜けてください。
-- `CATALOG_NOT_FOUND` が出た場合は `--root` 配下に `.interhub/interhub.config.json` が無いという意味です。
+- A stdio server is **supposed to sit silently waiting on standard input**. No error and an apparent hang means it started successfully. Leave with `Ctrl+C`.
+- `CATALOG_NOT_FOUND` means there is no `.interhub/interhub.config.json` under `--root`.
 
 ---
 
-### Step 4. テスト用カタログを用意（任意・クリーンな環境で試す場合）
+### Step 4. Prepare a test catalog (optional — for trying a clean target)
 
-Step 3 の同梱サンプルでも 3 ツールすべて試せますが、外部フォルダを対象にした本来の使い方を確認したい場合は、専用フォルダを 1 つ作ります。
+The bundled sample from Step 3 already exercises all three tools, but if you want to confirm the intended usage against an *external* folder, create one dedicated folder.
 
 ```powershell
-# 例：C:\interhub-test に最小構成を作る
+# example: a minimal setup under C:\interhub-test
 New-Item -ItemType Directory -Force C:\interhub-test\.interhub | Out-Null
 New-Item -ItemType Directory -Force C:\interhub-test\auth | Out-Null
-Set-Content -Path C:\interhub-test\auth\login.md -Value "# ログイン設計`n認証フローのメモ。" -Encoding UTF8
+Set-Content -Path C:\interhub-test\auth\login.md -Value "# Login design`nNotes on the auth flow." -Encoding UTF8
 ```
 
-`C:\interhub-test\.interhub\interhub.config.json` を、[usage_guide.md](usage_guide.md) §6 の最小例の内容で作成します。これで `auth/login.md` が 1 件登録された状態になります。
+Create `C:\interhub-test\.interhub\interhub.config.json` with the contents of the minimal example in [usage_guide.md](usage_guide.md) §6. That registers exactly one document, `auth/login.md`.
 
 ---
 
-### Step 5. MCP Inspector で3ツールを手動実行 ★最重要
+### Step 5. Drive the three tools in MCP Inspector ★ most important
 
-MCP 公式のデバッグ UI です。**Claude Code に繋がなくても、ブラウザで各ツールを叩いて結果を目視**できます。初めての動作確認はこれが一番わかりやすいです。
+This is MCP's official debug UI. **You can call each tool from a browser and see the result with your own eyes, without connecting Claude Code.** For a first verification, nothing else is this clear.
 
 ```powershell
-npx @modelcontextprotocol/inspector node <このリポジトリの絶対パス>\packages\mcp-server\dist\index.js --root <対象フォルダの絶対パス>
+npx @modelcontextprotocol/inspector node <absolute path to this repository>\packages\mcp-server\dist\index.js --root <absolute path to the target folder>
 ```
 
-- 初回は Inspector をネットから取得します（一時実行・インストール不要）。起動するとローカル URL がターミナルに出るのでブラウザで開きます。
-- UI 上で **Connect → Tools タブ**を開くと 3 ツールが並びます。同梱サンプル（`--root` = リポジトリルート）で確認する流れ：
-  1. `list_documents`（引数なしで実行）→ `README.md` と 2 件のガイドが返る
-  2. `search_documents`（`query: "guide"`）→ ガイド 2 件がヒット
-  3. `get_document`（`path: "README.md"`）→ 本文テキストが返る
-- **ここまで返れば、MCP サーバーとしては完全に動作**しています。
+- The first run fetches Inspector from the network (one-off execution, no install). It prints a local URL — open it in a browser.
+- Open **Connect → the Tools tab** and the three tools are listed. With the bundled sample (`--root` = repository root):
+  1. `list_documents` (run with no arguments) → returns `README.md` and the two guides
+  2. `search_documents` (`query: "guide"`) → hits the two guides
+  3. `get_document` (`path: "README.md"`) → returns the text contents
+- **If you get that far, the MCP server is fully working.**
 
-> Inspector を使わず生の JSON-RPC を確認したい場合は、`initialize → tools/list → tools/call` を stdin に流す方法もありますが、初回は Inspector を強く推奨します。
+> If you would rather inspect raw JSON-RPC instead of using Inspector, you can pipe `initialize → tools/list → tools/call` into stdin — but for a first run, Inspector is strongly recommended.
 
 ---
 
-### Step 6. Claude Code に登録して会話で確認（最終形）
+### Step 6. Register with Claude Code and confirm in conversation (the real thing)
 
-サーバー単体が動くと確認できたら、実際のエージェントに繋ぎます。
+Once the server works on its own, connect it to an actual agent.
 
 ```powershell
-claude mcp add interhub -- node <このリポジトリの絶対パス>\packages\mcp-server\dist\index.js --root <対象フォルダの絶対パス>
+claude mcp add interhub -- node <absolute path to this repository>\packages\mcp-server\dist\index.js --root <absolute path to the target folder>
 ```
 
-- Claude Code で `/mcp` を実行し、`interhub` の下に 3 ツールが見えれば登録成功。
-- あとは自然文で確認：
-  - 「このプロジェクトの文書を一覧して」→ `list_documents` が呼ばれる
-  - 「"ログイン"に関する文書の中身を要約して」→ `search_documents` → `get_document` の連携
+- Run `/mcp` in Claude Code. Three tools under `interhub` means registration succeeded.
+- Then just confirm in natural language:
+  - "List the documents in this project" → `list_documents` is called
+  - "Summarize the documents about *login*" → `search_documents` followed by `get_document`
 
 ---
 
-## 3. つまずいた時のチェックポイント
+## 3. Checkpoints when you get stuck
 
-| 症状 | 見るところ |
+| Symptom | Where to look |
 | --- | --- |
-| `pnpm` が見つからない | `corepack pnpm ...` で呼ぶ（PATH 未登録環境の場合） |
-| `CATALOG_NOT_FOUND` | `--root` 直下に `.interhub/interhub.config.json` があるか |
-| `DOCUMENT_MISSING_ON_DISK` | カタログの `path` に対応する実ファイルが存在するか（Step 4） |
-| `/mcp` にツールが出ない | `claude mcp add` のパスが `dist/index.js` の絶対パスか、`--root` が正しいか |
-| PDF で `UNSUPPORTED_MEDIA` | 仕様通り（MVP は PDF 本文非対応・Phase 3） |
+| `pnpm` not found | Call it as `corepack pnpm ...` (when it is not on the PATH) |
+| `CATALOG_NOT_FOUND` | Is there a `.interhub/interhub.config.json` directly under `--root`? |
+| `DOCUMENT_MISSING_ON_DISK` | Does a real file exist for the catalog's `path`? (Step 4) |
+| No tools shown by `/mcp` | Is the `claude mcp add` path the absolute path to `dist/index.js`, and is `--root` correct? |
+| `UNSUPPORTED_MEDIA` on a PDF | Working as specified (the MVP does not read PDF text — planned for Phase 3) |

@@ -205,7 +205,7 @@ MCP Inspector를 쓰면 브라우저에서 각 도구를 직접 호출해 결과
 npx @modelcontextprotocol/inspector node /absolute/path/to/InterHub-MCP/packages/mcp-server/dist/index.js --root /absolute/path/to/InterHub-MCP
 ```
 
-출력된 URL을 열고 **Connect → Tools**. 동봉된 샘플 카탈로그라면 인자 없는 `list_documents` 가 `README.md` 와 가이드 2건을 돌려줍니다. 단계별 절차는 [도입 가이드](docs/guides/install_guide.md)(일본어).
+출력된 URL을 열고 **Connect → Tools**. 동봉된 샘플 카탈로그라면 인자 없는 `list_documents` 가 `README.md` 와 가이드 2건을 돌려줍니다. 단계별 절차는 [도입 가이드](docs/guides/install_guide.ko.md).
 
 ---
 
@@ -313,6 +313,8 @@ npx @modelcontextprotocol/inspector node /absolute/path/to/InterHub-MCP/packages
 | `PATH_OUT_OF_ROOT` | `--root` 바깥을 가리킴 | `--root` 아래 경로만 지정 |
 | `UNSUPPORTED_MEDIA` | MVP 미지원 형식(PDF) | 이후 단계에서 대응 예정 |
 
+같은 내용을 이용자 관점에서 따라간 것이 [이용 가이드](docs/guides/usage_guide.ko.md)입니다. AI가 도구를 어떻게 연쇄시키는지, 실제 대화 예시, 각 에러의 대처까지 담겨 있습니다.
+
 ---
 
 ## 보안 경계
@@ -371,8 +373,8 @@ InterHub-MCP/                     # pnpm workspaces 모노레포
 │       │   ├── node-file-store.ts  # FileStore의 node:fs/promises 구현
 │       │   └── tools/            #   도구 1개당 파일 1개
 │       └── tsup.config.ts        #   core를 inline해 단일 실행 파일로 번들
-├── docs/guides/                  # 이용 가이드 · 도입 가이드(일본어)
-├── docs/interhub/                # InterHub 확장 zip + 사용설명서(ja / ko)
+├── docs/guides/                  # 이용 가이드 · 도입 가이드(en / ja / ko)
+├── docs/interhub/                # InterHub 확장 zip + 사용설명서(en / ja / ko)
 └── .interhub/                    # 이 저장소 자체를 대상으로 한 샘플 카탈로그
 ```
 
@@ -408,12 +410,18 @@ InterHub-MCP/                     # pnpm workspaces 모노레포
 
 ## 관련 문서
 
+아래 가이드는 모두 영어 · 일본어 · 한국어로 준비되어 있습니다. 링크는 한국어판이며, 각 페이지 첫 줄에 언어 전환 링크가 있습니다.
+
 | 문서 | 내용 |
 | --- | --- |
-| [docs/guides/usage_guide.md](docs/guides/usage_guide.md) | 도구의 의미론 · 인자 · 반환값 · 에러 코드(일본어) |
-| [docs/guides/install_guide.md](docs/guides/install_guide.md) | 빌드부터 Claude Code 등록까지 단계별 확인 절차(일본어) |
-| [docs/interhub/user-guide.ko.md](docs/interhub/user-guide.ko.md) | InterHub Chrome 확장 사용설명서(한국어) |
-| [docs/interhub/user-guide.ja.md](docs/interhub/user-guide.ja.md) | InterHub Chrome 확장 사용설명서(일본어) |
+| [이용 가이드](docs/guides/usage_guide.ko.md) | **서버를 「쓰기」 위한 문서.** 3 도구 각각의 의미론 — 인자, AND 로 결합되는 3 축 필터, 반환값의 형태, 공개 경로가 정해지는 방식, 수기 최소 예시가 붙은 카탈로그 형식, AI 와의 대화 예시, 그리고 전체 에러 코드와 대처. |
+| [도입 가이드](docs/guides/install_guide.ko.md) | **서버를 「띄우기」 위한 문서.** 안쪽에서 바깥쪽으로 확인하는 절차 — 전제 확인 → 빌드 → 단위 테스트 → 기동 확인 → 테스트용 카탈로그 → MCP Inspector 로 3 도구 수동 실행 → Claude Code 등록 — 과 증상별 체크 표. |
+| [InterHub 사용설명서](docs/interhub/user-guide.ko.md) | **카탈로그를 「만들기」 위한 문서.** 그것을 써내는 Chrome 확장의 설명 — 설치, 프로젝트 · 폴더 등록, 카테고리 / 분류 코드 / 태그의 정리 모델, 파일 종별 뷰어, 재스캔, 그리고 `.interhub/interhub.config.json` 을 생성하는 **💾 환경 파일 저장**. |
+
+다른 언어:
+
+- **English** — [Usage guide](docs/guides/usage_guide.md) · [Install guide](docs/guides/install_guide.md) · [InterHub manual](docs/interhub/user-guide.md)
+- **日本語** — [利用ガイド](docs/guides/usage_guide.ja.md) · [導入ガイド](docs/guides/install_guide.ja.md) · [InterHub 取扱説明書](docs/interhub/user-guide.ja.md)
 
 ---
 
