@@ -1,185 +1,426 @@
-# InterHub-MCP
+# InterHub MCP
 
-> **EN**: A local-only MCP (Model Context Protocol) server that exposes a human-curated
-> catalog of local design documents (`.interhub/interhub.config.json`) to AI coding agents
-> such as Claude Code. Humans organize with a Chrome extension UI; agents read the same
-> organization over MCP. Read-only, stdio, never touches the network.
+> A local-only MCP server that hands your AI coding agent a **human-curated catalog** of local design documents — instead of letting it guess its way through `docs/`.
 
-> TL;DR
-> - InterHub（ローカル設計文書カタログの Chrome 拡張）の分類資産を、AI コーディングエージェントに **MCP ツール**として公開する。
-> - **TypeScript + pnpm workspaces モノレポ**。純 TS の `core` を、Chrome 拡張と MCP サーバーで共用する疎結合構成。
-> - 拡張と MCP が実行時に共有するのは**ファイルのみ**（対象フォルダ内の `.interhub/interhub.config.json`）。
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D22-339933.svg)](https://nodejs.org/)
+[![MCP](https://img.shields.io/badge/MCP-stdio-6E56CF.svg)](https://modelcontextprotocol.io/)
+[![CI](https://github.com/TaekangKwon/InterHub-MCP/actions/workflows/ci.yml/badge.svg)](https://github.com/TaekangKwon/InterHub-MCP/actions/workflows/ci.yml)
 
-**現状（MVP）**：読み取り専用 3 ツール（`list_documents` / `search_documents` / `get_document`）が実装済み。npm 未公開・Chrome 拡張本体との自動連携は未実装（カタログは手動作成でも動作する）。
-
-- 使い方 → [docs/guides/usage_guide.md](docs/guides/usage_guide.md)
-- 動作確認・導入手順 → [docs/guides/install_guide.md](docs/guides/install_guide.md)
+**English** · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 ---
 
-## 全体像
+## Why this exists
 
-人は Chrome 拡張の UI で文書を整理し、AI は同じ整理を MCP 経由で理解する。両者を結ぶのは対象フォルダ内のファイルだけ。
+InterHub MCP started as a side effect of a different problem.
+
+When you develop with AI, `.md` files multiply — requirements, specs, ADRs, research notes, issue tickets, work orders. Add screen mockups in HTML, screenshots in PNG, sample CSVs, and `docs/` turns into a warehouse. Reading it becomes the bottleneck: Markdown source is not a document, Mermaid blocks are just text, mockups need a browser, images need another app. So I built **InterHub** — an *Interactive HUB viewer*, a Chrome extension that reads all of it in one screen and lets you label what each file actually is.
+
+My colleague **hori** then asked the obvious next question: if a human has already sorted these documents by category and tag, why is the AI still crawling the folder blind? Expose that curation over MCP, and pointing an agent at the right document stops being a manual step.
+
+I am not an AI specialist, and this is my first Chrome extension and my first MCP server — so temper your expectations accordingly. But if you manage documents the way I do, I think this scratches the same itch.
+
+---
+
+## InterHub and InterHub MCP
+
+Two programs, one file between them. They never talk to each other directly.
+
+|  | **InterHub** | **InterHub MCP** (this repo) |
+| --- | --- | --- |
+| What it is | Chrome / Edge extension — *Interactive HUB Viewer* | MCP server — Node.js, stdio |
+| Who uses it | Humans | AI agents (Claude Code, Claude Desktop, Cursor, …) |
+| What it does | Reads md / html / pdf / image / csv / xlsx in one screen; you assign **category**, **class code**, and **tags** | Serves that curation as MCP tools |
+| The catalog | **Writes** it | **Reads** it — never writes |
+| Ships as | [`docs/interhub/interhub-v1.0.0_v5.zip`](docs/interhub/interhub-v1.0.0_v5.zip) ([user guide](docs/interhub/user-guide.ja.md)) | `packages/mcp-server` in this repo |
+
+**The human organizes in a GUI. The AI reads that organization over MCP.**
+
+That is the whole idea — and it is why this is not "grep with extra steps". Filtering by *"class code = spec, tag = login"* is semantic, not textual. A file named `IMG_0234.png` is findable if someone tagged it. No amount of string matching gets you there.
+
+InterHub MCP is also useful **without** the extension: the catalog is plain JSON, so you can hand-write or generate it (see [Catalog format](#catalog-format)).
+
+---
+
+## How it works
 
 ```mermaid
 graph LR
-    subgraph 対象フォルダ["対象フォルダ（利用者のローカル）"]
-        F[文書ファイル群<br>md / html / pdf / png]
-        C[.interhub/interhub.config.json<br>分類・タグの正本]
+    subgraph target["Target folder = --root"]
+        F["Document files<br>md / html / pdf / png / csv"]
+        C[".interhub/interhub.config.json<br>categories · class codes · tags"]
     end
-    subgraph repo["interhub-mcp（本リポジトリ）"]
-        CORE[packages/core<br>型・検証・検索/分類・FileStore IF]
-        EXT[packages/extension<br>Chrome 拡張 / 人間用 UI]
-        MCP[packages/mcp-server<br>Node / stdio / エージェント用]
-    end
-    AGENT[Claude Code 等の<br>AI エージェント]
-
-    CORE --> EXT
-    CORE --> MCP
-    EXT -- File System Access API --> F
-    EXT -- 読み書き --> C
-    MCP -- node:fs --> F
-    MCP -- 読み取り --> C
-    AGENT -- MCP プロトコル --> MCP
+    HUMAN["Human"] -- "organizes in the Chrome extension" --> C
+    MCP["interhub-mcp<br>Node.js · stdio · read-only"] -- "node:fs" --> C
+    MCP -- "node:fs" --> F
+    AGENT["Claude Code / Cursor / …"] -- "MCP tool calls" --> MCP
 ```
 
-共用の境界は**実行環境の違い**で決まる。拡張はブラウザ（DOM あり・`fs` なし）、MCP サーバーは Node.js（`fs` あり・DOM なし）。唯一共用できないファイルアクセスは `core` の `FileStore` インターフェースで吸収し、実装を 2 つ（File System Access / `node:fs`）持つ。
-
-### セキュリティ境界
-
-- サーバーは **stdio・ローカル起動限定**。ネットワークには一切出ない。
-- 公開範囲は起動時の `--root` 配下**のみ**。`..` や絶対パスで外へ抜ける要求は拒否する（パストラバーサル検証）。
-- **読み取り専用**。カタログ・文書への書き込みは行わない。
-- `get_document` で読めるのは**カタログに登録済みのパスのみ**。未登録ファイルの直接読み取りはできない。
+No native messaging, no WebSocket bridge, no daemon. The extension writes a file; the server reads it. That is the entire integration surface.
 
 ---
 
-## 提供ツール
+## Tools
 
-| ツール | 目的 | 主な引数 |
+All three are **read-only**. Return values are JSON text.
+
+| Tool | Purpose | Arguments |
 | --- | --- | --- |
-| `list_documents` | カタログ上の文書を 3 軸で絞り込み一覧 | `category?` / `type?` / `tags?` |
-| `search_documents` | キーワード＋3 軸で文書を検索 | `query`（必須）＋ `category?` / `type?` / `tags?` |
-| `get_document` | 文書 1 件の本文を取得 | `path`（必須・公開パス） |
+| `list_documents` | List catalog documents, narrowed by up to three axes | `category?`, `type?`, `tags?` |
+| `search_documents` | Search by keyword plus the same three axes | `query` (required), `category?`, `type?`, `tags?` |
+| `get_document` | Read one document's contents | `path` (required) |
 
-3 軸フィルタ（`category` / `type` / `tags`）は指定した軸を **AND 合成**する。詳細な意味論・返り値・エラーコードは [利用ガイド](docs/guides/usage_guide.md) を参照。
+The three filter axes are **AND-composed**. Full reference in [Tool reference](#tool-reference).
 
 ---
 
-## クイックスタート
+## Requirements
+
+| | |
+| --- | --- |
+| Runtime | **Node.js 22+** |
+| Package manager | pnpm (available via `corepack`) |
+| Client | Any stdio MCP client — Claude Code, Claude Desktop, Cursor, VS Code, … |
+| Catalog | `.interhub/interhub.config.json` must exist under `--root` |
+
+---
+
+## Installation
+
+> [!NOTE]
+> `interhub-mcp` is **not published to npm yet**. Build from source for now. Once published, `npx interhub-mcp` will replace step 1.
+
+### 1. Build
 
 ```bash
-pnpm install
-pnpm -r build
+git clone https://github.com/TaekangKwon/InterHub-MCP.git
+cd InterHub-MCP
+corepack pnpm install
+corepack pnpm -r build
 ```
 
-ビルド成果物 `packages/mcp-server/dist/index.js`（core を内包した単一実行ファイル）を、カタログのあるフォルダを `--root` に指定して起動する。
+This produces `packages/mcp-server/dist/index.js` — a single executable file with `core` bundled in.
+
+### 2. Prepare a catalog
+
+Your target folder needs `.interhub/interhub.config.json`. Two ways to get one:
+
+- **With the InterHub extension (intended path).** Install [`docs/interhub/interhub-v1.0.0_v5.zip`](docs/interhub/interhub-v1.0.0_v5.zip) as an unpacked extension in Chrome/Edge, register your project folder, organize your files, then press **💾 Save environment file**. It also auto-saves on change (0.5 s debounce) when it has write permission. See the [InterHub user guide](docs/interhub/user-guide.ja.md).
+- **By hand.** The format is plain JSON — see [Catalog format](#catalog-format).
+
+This repository ships its own sample catalog at [`.interhub/interhub.config.json`](.interhub/interhub.config.json), so you can point `--root` at the repo root and try everything immediately.
+
+### 3. Register the server
+
+`--root` takes the **absolute path of the folder that contains the catalog**. Everything under it — and nothing outside it — becomes visible to the agent.
+
+#### Claude Code (CLI)
 
 ```bash
-claude mcp add interhub -- node /absolute/path/to/packages/mcp-server/dist/index.js --root /absolute/path/to/your/docs
+claude mcp add interhub -- node /absolute/path/to/InterHub-MCP/packages/mcp-server/dist/index.js --root /absolute/path/to/your/docs
 ```
 
-本リポジトリ自身にサンプルカタログ（[.interhub/interhub.config.json](.interhub/interhub.config.json)）が同梱されているため、`--root` にリポジトリルートを渡せばそのまま動作確認できる。段階的な確認手順は [導入ガイド](docs/guides/install_guide.md) を参照。
+Then run `/mcp` in Claude Code. If `interhub` shows three tools, you are done.
+
+#### `mcp.json` — Claude Code (project-scoped), Claude Desktop, Cursor
+
+The same block works for all three. Place it in:
+
+- **Claude Code** — `.mcp.json` in the project root
+- **Claude Desktop** — `claude_desktop_config.json`
+  (macOS: `~/Library/Application Support/Claude/`, Windows: `%APPDATA%\Claude\`)
+- **Cursor** — `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global)
+
+```json
+{
+  "mcpServers": {
+    "interhub": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/InterHub-MCP/packages/mcp-server/dist/index.js",
+        "--root",
+        "/absolute/path/to/your/docs"
+      ]
+    }
+  }
+}
+```
+
+On Windows, escape the backslashes:
+
+```json
+{
+  "mcpServers": {
+    "interhub": {
+      "command": "node",
+      "args": [
+        "C:\\repos\\InterHub-MCP\\packages\\mcp-server\\dist\\index.js",
+        "--root",
+        "C:\\work\\my-docs"
+      ]
+    }
+  }
+}
+```
+
+#### `mcp.json` — VS Code
+
+VS Code uses `servers` and an explicit `type`. Place this in `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "interhub": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "/absolute/path/to/InterHub-MCP/packages/mcp-server/dist/index.js",
+        "--root",
+        "/absolute/path/to/your/docs"
+      ]
+    }
+  }
+}
+```
+
+#### After npm publish (not available yet)
+
+```json
+{
+  "mcpServers": {
+    "interhub": {
+      "command": "npx",
+      "args": ["-y", "interhub-mcp", "--root", "/absolute/path/to/your/docs"]
+    }
+  }
+}
+```
+
+### 4. Verify before connecting an agent (recommended)
+
+MCP Inspector lets you call each tool by hand in a browser — much easier to debug than a chat session:
+
+```bash
+npx @modelcontextprotocol/inspector node /absolute/path/to/InterHub-MCP/packages/mcp-server/dist/index.js --root /absolute/path/to/InterHub-MCP
+```
+
+Open the printed URL → **Connect** → **Tools**. With the bundled sample catalog, `list_documents` (no arguments) returns `README.md` plus the two guides. Step-by-step walkthrough: [install guide](docs/guides/install_guide.md).
 
 ---
 
-## 技術スタック
+## Catalog format
 
-| 領域 | 採用技術 | 備考 |
+`.interhub/interhub.config.json`, directly under the target folder. UTF-8, 2-space JSON. Minimal hand-written example registering one file:
+
+```json
+{
+  "version": 1,
+  "project": { "name": "Sample", "description": "" },
+  "settings": {
+    "relativeBaseFromHub": "",
+    "excludeDirs": ["node_modules", ".git", ".interhub"],
+    "htmlExt": [".html", ".htm"],
+    "imageExt": [".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".avif"],
+    "docExt": [".md", ".mdx", ".pdf", ".txt", ".csv", ".json", ".xlsx", ".xls"]
+  },
+  "categories": [
+    { "id": "design", "label": "Design", "icon": "📐" },
+    { "id": "other", "label": "Other", "icon": "📦", "desc": "Unclassified" }
+  ],
+  "classCodes": [
+    { "id": "doc", "label": "Spec", "color": "#60a5fa" },
+    { "id": "mock", "label": "Mock HTML", "color": "#f59e0b" },
+    { "id": "img", "label": "Image", "color": "#34d399" },
+    { "id": "data", "label": "Data", "color": "#a78bfa" },
+    { "id": "other", "label": "Other", "color": "#94a3b8" }
+  ],
+  "tags": [{ "id": "api", "label": "API", "color": "#60a5fa" }],
+  "folders": [
+    {
+      "id": "f1",
+      "categoryId": "design",
+      "label": "Auth",
+      "icon": "📁",
+      "path": "auth",
+      "tags": [],
+      "items": [
+        { "path": "login.md", "label": "Login design", "classCode": "doc", "tags": ["api"] }
+      ]
+    }
+  ]
+}
+```
+
+With `<root>/auth/login.md` on disk, that document is now readable via `get_document`.
+
+Three organizing axes, deliberately distinct:
+
+| Axis | Attached to | Count | Meaning |
+| --- | --- | --- | --- |
+| **category** | folder | one per folder | Which drawer this folder belongs to |
+| **classCode** (`type`) | file | one per file | What kind of file this is — auto-inferred from extension |
+| **tags** | folder & file | many | Free-form cross-cutting labels |
+
+The loader is deliberately forgiving: a malformed catalog is normalized with defaults rather than rejected. Only broken JSON syntax fails hard (`CATALOG_INVALID_JSON`). The canonical schema is [`packages/core/src/catalog/schema.ts`](packages/core/src/catalog/schema.ts).
+
+---
+
+## Tool reference
+
+### `list_documents` / `search_documents`
+
+Both return `{ items: [...] }`.
+
+| Filter | Meaning |
+| --- | --- |
+| `category` | Category **id or label** |
+| `type` | Class code (`doc` / `mock` / `img` / `data` / `other` by default) — **exact match** |
+| `tags` | Array of tag ids or labels — a document must carry **all** of them (AND) |
+| `query` (search only, required) | Case-insensitive substring match against the document's **label or path**. Metadata only — this is **not** full-text search |
+
+Each item:
+
+| Field | Meaning |
+| --- | --- |
+| `path` | Public path — the identifier you pass straight to `get_document` |
+| `classCode` | Kind (`doc`, `mock`, …) |
+| `label` | Display name |
+| `tags` | Array of tag ids |
+| `category` | Owning category |
+| `missing` | `true` when the catalog lists it but the file is not on disk |
+
+Public paths are `folder.path` + `/` + `item.path`, normalized (`\` → `/`, collapsed slashes), resolved against `--root`.
+
+### `get_document`
+
+| File kind | Returned as |
+| --- | --- |
+| Text (`.md`, `.html`, `.txt`, `.csv`, `.json`, …) | `{ media: "text", encoding: "utf-8", content: "…" }` |
+| Image (`.png`, `.jpg`, `.svg`, …) | `{ media: "binary", encoding: "base64", content: "…" }` |
+| PDF | `UNSUPPORTED_MEDIA` error — text extraction is planned |
+
+Only paths **already registered in the catalog** can be read. There is no arbitrary file read.
+
+### Errors
+
+| Code | Meaning | Fix |
 | --- | --- | --- |
-| 言語 / ランタイム | TypeScript / Node.js 22+ | モノレポ全体で共通。Node 22+ は `pdfjs-dist` legacy の要件 |
-| パッケージ管理 | pnpm workspaces | `packages/*` を宣言。設定はルート集中管理 |
-| 共用コア | 純 TypeScript（DOM/Node API 非依存） | `packages/core`。型・zod スキーマ検証・検索/分類・`FileStore` IF |
-| MCP サーバー | [`@modelcontextprotocol/sdk`](https://www.npmjs.com/package/@modelcontextprotocol/sdk)（公式・高レベル `McpServer`）+ stdio | `packages/mcp-server`。`type:module`・`bin`・shebang。ビルドは **tsup**（core を inline した単一実行ファイル） |
-| 拡張機能 | Vite + [CRXJS](https://crxjs.dev/)（`@crxjs/vite-plugin` v2・MV3） | `packages/extension`。`FileStore` は File System Access API 実装 |
-| PDF 抽出 | `pdfjs-dist`（Node は legacy ビルド・worker 無効） | core 経由で両環境共用（Phase 3） |
-| テスト | [Vitest](https://vitest.dev/)（`run`・watch 禁止） | 対象は core の純ロジックのみ |
-| Lint / Format | ESLint（flat config）/ Prettier | ルート集中管理 |
-| 版管理・公開 | [Changesets](https://github.com/changesets/changesets) | 公開対象は `interhub-mcp` のみ（extension / core は private） |
-
-### 設計判断（なぜこの構成か）
-
-- **設定専用パッケージ（`@interhub/tsconfig` 等）は作らない**：3 パッケージ規模では過剰。共通 TS 設定は `tsconfig.base.json`、lint/format はルート直下に集中。小さいリポジトリは "boring に保つ" のが標準。
-- **ビルドは package ごとに最適解**：`core`＝`tsc`、`extension`＝Vite + CRXJS、`mcp-server`＝**tsup**。tsup を選ぶのは `workspace:*` の内包バンドル（`noExternal`）が安定していて、単一実行ファイル（`npx interhub-mcp`）に束ねられるため。
-- **タスク実行は `pnpm -r` の内蔵機能で足りる**：Turborepo はパッケージ増でキャッシュが効いてから導入する任意項目。
-- **公開は Changesets**：npm に出すのは MCP サーバーのみ。拡張と core は private でバージョン同期を強制しない。
+| `CATALOG_NOT_FOUND` | No `.interhub/interhub.config.json` under `--root` | Check `--root`; create the catalog |
+| `CATALOG_INVALID_JSON` | Catalog JSON is malformed | Fix the syntax (trailing commas, quotes) |
+| `DOCUMENT_NOT_IN_CATALOG` | `path` is not registered | Get a valid path from `list` / `search` first |
+| `DOCUMENT_MISSING_ON_DISK` | Registered, but the file is gone | Check moves/deletions; re-scan in the extension |
+| `PATH_OUT_OF_ROOT` | Path escapes `--root` | Only paths under `--root` are allowed |
+| `UNSUPPORTED_MEDIA` | Kind not supported in the MVP (PDF) | Planned for a later phase |
 
 ---
 
-## ディレクトリ構成
+## Security model
+
+- **stdio, local process only.** The server never opens a network connection and never uploads anything.
+- **Scoped to `--root`.** Paths using `..` or absolute escapes are rejected (path-traversal validation).
+- **Read-only.** No writes to the catalog or to documents.
+- **Catalog-gated reads.** `get_document` serves only paths present in the catalog — an unregistered file in the same folder stays invisible.
+
+---
+
+## Example prompts
+
+Once registered, you just talk. The agent picks the tools.
 
 ```text
-InterHub-MCP/                        # リポジトリルート（pnpm workspaces モノレポ）
-├── packages/
-│   ├── core/                        # ① 環境中立の純 TS（DOM/Node API を直接触らない）
-│   │   └── src/
-│   │       ├── catalog/             #   interhub.config.json の型・zod スキーマ・正規化・入出力
-│   │       ├── classify/            #   拡張子からの種別判定（file-kind / media-kind）
-│   │       ├── document/            #   folder/item の横断集約・一覧・検索・フィルタ
-│   │       ├── search/              #   3 軸フィルタ判定・ID 解決の純粋関数
-│   │       ├── path/                #   --root 配下判定（パストラバーサル検証）
-│   │       ├── file-store.ts        #   FileStore インターフェース定義（実装は持たない）
-│   │       └── index.ts             #   公開 API 集約（barrel）
-│   │
-│   ├── extension/                   # ② Chrome 拡張（ブラウザ環境・MV3）※ 骨格のみ
-│   │   └── src/
-│   │
-│   └── mcp-server/                  # ③ MCP サーバー（Node.js / stdio）
-│       ├── src/
-│       │   ├── index.ts             #   bin エントリ（先頭に #!/usr/bin/env node）
-│       │   ├── server.ts            #   McpServer 構築・ツール登録・--root 検証
-│       │   ├── catalog-loader.ts    #   カタログ正本の読み込み
-│       │   ├── errors.ts            #   エラーコード定義
-│       │   ├── node-file-store.ts   #   FileStore の node:fs/promises 実装
-│       │   └── tools/               #   ツール定義（1 ツール 1 ファイル）
-│       └── tsup.config.ts           #   core を inline した単一実行ファイルへバンドル
-│
-├── docs/guides/                     # 利用ガイド・導入ガイド
-├── .interhub/                       # 本リポジトリ自身を対象にしたサンプルカタログ
-├── .changeset/                      # Changesets 設定・未リリースの変更メモ
-├── .github/workflows/               # CI（install → build → test → lint）
-├── pnpm-workspace.yaml              # packages/* を宣言
-├── package.json                     # ルート：scripts 集約・共通 devDependencies
-├── tsconfig.base.json               # 全 package が extends する共通 TS 設定
-├── eslint.config.ts                 # ESLint flat config（ルート集中管理）
-└── prettier.config.mjs
+List this project's design documents grouped by kind.
+Find the mock HTML related to "auth" and summarize it.
+Show only documents in the "Payments" category tagged "API".
+Check whether this implementation matches the spec document.
 ```
 
-> **注**：実運用でのカタログ正本 `.interhub/interhub.config.json` は**利用者の対象フォルダ内**に置かれる実行時データ。本リポジトリに同梱しているものは動作確認用のサンプルである。
+A typical chain: `search_documents` to locate → `get_document` to read → work. You never type a path.
 
 ---
 
-## よく使うコマンド
+## Limitations (MVP)
 
-| コマンド | 用途 |
+- **Read-only.** Writing tags/classifications from the agent (`classify_document`) is not implemented — organize in the extension.
+- **No PDF text.** `get_document` returns `UNSUPPORTED_MEDIA` for PDFs.
+- **No full-text search.** `search_documents` matches metadata (label, path, category, type, tags) only.
+- **Not on npm.** Build from source; `npx interhub-mcp` comes later.
+- **`packages/extension` is a skeleton.** The working extension is the zip under `docs/interhub/`; folding it into this monorepo is future work.
+- **Chrome / Edge only** for the extension — the File System Access API is not available in Firefox or Safari.
+
+---
+
+## Project layout
+
+```text
+InterHub-MCP/                     # pnpm workspaces monorepo
+├── packages/
+│   ├── core/                     # Environment-neutral pure TypeScript (no DOM, no node:*)
+│   │   └── src/
+│   │       ├── catalog/          #   types · zod schema · normalization · I/O
+│   │       ├── classify/         #   extension → file-kind / media-kind
+│   │       ├── document/         #   folder/item aggregation · list · search
+│   │       ├── search/           #   three-axis filter predicates (pure functions)
+│   │       ├── path/             #   under-root validation (path traversal)
+│   │       └── file-store.ts     #   FileStore interface — no implementation
+│   ├── extension/                # Chrome extension (skeleton for now)
+│   └── mcp-server/               # MCP server (Node.js / stdio)
+│       ├── src/
+│       │   ├── index.ts          #   bin entry
+│       │   ├── server.ts         #   McpServer setup · tool registration · --root validation
+│       │   ├── node-file-store.ts  # FileStore over node:fs/promises
+│       │   └── tools/            #   one file per tool
+│       └── tsup.config.ts        #   bundles core inline into a single file
+├── docs/guides/                  # usage & install guides (Japanese)
+├── docs/interhub/                # InterHub extension zip + user guide (ja / ko)
+└── .interhub/                    # sample catalog targeting this repo
+```
+
+The split is dictated by runtime, not taste: the extension runs in a browser (DOM, no `fs`), the server runs in Node (`fs`, no DOM). The one thing they cannot share — file access — is abstracted behind `core`'s `FileStore` interface, with a thin adapter on each side.
+
+---
+
+## Development
+
+| Command | Purpose |
 | --- | --- |
-| `pnpm install` | 依存導入 |
-| `pnpm -r build` | 全パッケージビルド |
-| `pnpm test` | ユニットテスト（Vitest `run`・watch 禁止） |
-| `pnpm lint` | Lint |
-| `pnpm changeset` | リリース用の変更メモ作成（`interhub-mcp` 公開時） |
+| `pnpm install` | Install dependencies |
+| `pnpm -r build` | Build all packages |
+| `pnpm test` | Unit tests (Vitest, `run` mode — watch is disabled) |
+| `pnpm lint` | ESLint |
+| `pnpm changeset` | Record a release note for `interhub-mcp` |
+
+Conventions: `core` stays pure TypeScript (enforced by `tsconfig` `lib` and lint); all file access goes through `FileStore`; the server stays stdio-only with path-traversal validation.
+
+**Stack** — TypeScript · Node 22+ · pnpm workspaces · [`@modelcontextprotocol/sdk`](https://www.npmjs.com/package/@modelcontextprotocol/sdk) (high-level `McpServer`) · zod · tsup · Vitest · ESLint + Prettier · Changesets.
 
 ---
 
-## コーディング規約（要点）
+## Roadmap
 
-- `core` は**環境中立の純 TypeScript**に保つ（DOM / Node API を直接触らない）。`tsconfig` の `lib` と lint で機械的に強制する。
-- ファイルアクセスは `FileStore` インターフェース経由。実装は extension / mcp-server の薄いアダプタに限定する。
-- MCP サーバーは stdio・ローカル起動のみ。公開範囲は `--root` 配下に限定し、**パストラバーサルを検証**する。
-- 公開関数・複雑なロジックには日本語の doc コメントを付ける。
-
----
-
-## ロードマップ
-
-| フェーズ | 内容 | 状態 |
+| Phase | Scope | Status |
 | --- | --- | --- |
-| MVP | 読み取り 3 ツール（`list` / `search` / `get`）・カタログ検証・パストラバーサル検証 | 実装済み |
-| Phase 2 | Chrome 拡張本体からのカタログ自動書き出し連携 | 未着手（上流実装待ち） |
-| Phase 3 | PDF 本文抽出・書き込みツール（`classify_document`）・本文全文検索 | 未着手 |
+| MVP | Three read tools, catalog validation, path-traversal validation | ✅ Done |
+| Next | npm publish · fold the shipped extension into this monorepo | 🚧 Planned |
+| Later | PDF text extraction · write tool (`classify_document`) · full-text search | 📋 Backlog |
 
 ---
 
-## ライセンス
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [docs/guides/usage_guide.md](docs/guides/usage_guide.md) | Tool semantics, arguments, return values, errors (Japanese) |
+| [docs/guides/install_guide.md](docs/guides/install_guide.md) | Step-by-step verification from build to Claude Code (Japanese) |
+| [docs/interhub/user-guide.ja.md](docs/interhub/user-guide.ja.md) | InterHub Chrome extension manual (Japanese) |
+| [docs/interhub/user-guide.ko.md](docs/interhub/user-guide.ko.md) | InterHub Chrome extension manual (Korean) |
+
+---
+
+## Acknowledgements
+
+The MCP idea came from **hori**, who suggested that InterHub's classification work should be readable by agents, not just by people. The design is modeled after [Serena](https://github.com/oraios/serena), which turned language-server capabilities into MCP tools — the same move, applied to a document catalog.
+
+## License
 
 [MIT](LICENSE)
