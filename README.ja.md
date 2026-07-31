@@ -33,7 +33,7 @@ AI を使って開発していると `.md` ファイルが増え続けます。�
 | 使う人 | 人間 | AI エージェント（Claude Code、Claude Desktop、Cursor …） |
 | すること | md / html / pdf / 画像 / csv / xlsx を 1 画面で読む。**カテゴリ**・**分類コード**・**タグ** を付ける | その整理結果を MCP ツールとして提供する |
 | カタログ | **書く** | **読むだけ**（書き込まない） |
-| 配布物 | [`docs/interhub/interhub-v1.0.0_v5.zip`](docs/interhub/interhub-v1.0.0_v5.zip)（[取扱説明書](docs/interhub/user-guide.ja.md)） | 本リポジトリの `packages/mcp-server` |
+| 配布物 | [`docs/interhub/interhub-v1.0.0_v6.zip`](docs/interhub/interhub-v1.0.0_v6.zip)（[取扱説明書](docs/interhub/user-guide.ja.md)） | 本リポジトリの `packages/mcp-server` |
 
 **人は GUI で整理し、AI はその整理を MCP で読む。**
 
@@ -106,7 +106,7 @@ corepack pnpm -r build
 
 対象フォルダに `.interhub/interhub.config.json` が必要です。方法は 2 つ。
 
-- **InterHub 拡張を使う（本来の使い方）**。[`docs/interhub/interhub-v1.0.0_v5.zip`](docs/interhub/interhub-v1.0.0_v5.zip) を展開し、Chrome / Edge に「パッケージ化されていない拡張機能」として読み込みます。プロジェクトフォルダを登録して整理したあと **💾 環境ファイル保存** を押します。書込権限があれば変更時に自動保存もされます（0.5 秒デバウンス）。詳細は [InterHub 取扱説明書](docs/interhub/user-guide.ja.md)。
+- **InterHub 拡張を使う（本来の使い方）**。[`docs/interhub/interhub-v1.0.0_v6.zip`](docs/interhub/interhub-v1.0.0_v6.zip) を展開し、Chrome / Edge に「パッケージ化されていない拡張機能」として読み込みます。プロジェクトフォルダを登録して整理したあと **💾 環境ファイル保存** を押します。書込権限があれば変更時に自動保存もされます（0.5 秒デバウンス）。詳細は [InterHub 取扱説明書](docs/interhub/user-guide.ja.md)。
 - **手書きする**。ただの JSON です —— [カタログ形式](#カタログ形式)参照。
 
 本リポジトリにはサンプルカタログ [`.interhub/interhub.config.json`](.interhub/interhub.config.json) が同梱されているので、`--root` にリポジトリルートを渡せばそのまま一通り試せます。

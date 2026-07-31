@@ -33,7 +33,7 @@ Two programs, one file between them. They never talk to each other directly.
 | Who uses it | Humans | AI agents (Claude Code, Claude Desktop, Cursor, …) |
 | What it does | Reads md / html / pdf / image / csv / xlsx in one screen; you assign **category**, **class code**, and **tags** | Serves that curation as MCP tools |
 | The catalog | **Writes** it | **Reads** it — never writes |
-| Ships as | [`docs/interhub/interhub-v1.0.0_v5.zip`](docs/interhub/interhub-v1.0.0_v5.zip) ([user guide](docs/interhub/user-guide.md)) | `packages/mcp-server` in this repo |
+| Ships as | [`docs/interhub/interhub-v1.0.0_v6.zip`](docs/interhub/interhub-v1.0.0_v6.zip) ([user guide](docs/interhub/user-guide.md)) | `packages/mcp-server` in this repo |
 
 **The human organizes in a GUI. The AI reads that organization over MCP.**
 
@@ -106,7 +106,7 @@ This produces `packages/mcp-server/dist/index.js` — a single executable file w
 
 Your target folder needs `.interhub/interhub.config.json`. Two ways to get one:
 
-- **With the InterHub extension (intended path).** Install [`docs/interhub/interhub-v1.0.0_v5.zip`](docs/interhub/interhub-v1.0.0_v5.zip) as an unpacked extension in Chrome/Edge, register your project folder, organize your files, then press **💾 Save environment file**. It also auto-saves on change (0.5 s debounce) when it has write permission. See the [InterHub user guide](docs/interhub/user-guide.md).
+- **With the InterHub extension (intended path).** Install [`docs/interhub/interhub-v1.0.0_v6.zip`](docs/interhub/interhub-v1.0.0_v6.zip) as an unpacked extension in Chrome/Edge, register your project folder, organize your files, then press **💾 Save environment file**. It also auto-saves on change (0.5 s debounce) when it has write permission. See the [InterHub user guide](docs/interhub/user-guide.md).
 - **By hand.** The format is plain JSON — see [Catalog format](#catalog-format).
 
 This repository ships its own sample catalog at [`.interhub/interhub.config.json`](.interhub/interhub.config.json), so you can point `--root` at the repo root and try everything immediately.

@@ -33,7 +33,7 @@ AI를 이용해서 프로젝트 개발 작업을 진행하다 보면 `.md` 파�
 | 사용자 | 사람 | AI 에이전트(Claude Code, Claude Desktop, Cursor …) |
 | 하는 일 | md / html / pdf / 이미지 / csv / xlsx를 한 화면에서 읽고, **카테고리**·**분류 코드**·**태그** 를 부여 | 그 정리 결과를 MCP 도구로 제공 |
 | 카탈로그 | **쓴다** | **읽기만 한다**(쓰지 않음) |
-| 배포 형태 | [`docs/interhub/interhub-v1.0.0_v5.zip`](docs/interhub/interhub-v1.0.0_v5.zip)([사용설명서](docs/interhub/user-guide.ko.md)) | 이 저장소의 `packages/mcp-server` |
+| 배포 형태 | [`docs/interhub/interhub-v1.0.0_v6.zip`](docs/interhub/interhub-v1.0.0_v6.zip)([사용설명서](docs/interhub/user-guide.ko.md)) | 이 저장소의 `packages/mcp-server` |
 
 **사람은 GUI로 정리하고, AI는 그 정리를 MCP로 읽는다.**
 
@@ -106,7 +106,7 @@ corepack pnpm -r build
 
 대상 폴더에 `.interhub/interhub.config.json` 이 필요합니다. 방법은 두 가지.
 
-- **InterHub 확장 사용(본래의 사용법).** [`docs/interhub/interhub-v1.0.0_v5.zip`](docs/interhub/interhub-v1.0.0_v5.zip) 을 압축 해제한 뒤 Chrome / Edge에 "압축해제된 확장 프로그램"으로 로드합니다. 프로젝트 폴더를 등록하고 파일을 정리한 다음 **💾 환경 파일 저장** 을 누릅니다. 쓰기 권한이 있으면 변경 시 자동 저장도 됩니다(0.5초 디바운스). 자세한 내용은 [InterHub 사용설명서](docs/interhub/user-guide.ko.md).
+- **InterHub 확장 사용(본래의 사용법).** [`docs/interhub/interhub-v1.0.0_v6.zip`](docs/interhub/interhub-v1.0.0_v6.zip) 을 압축 해제한 뒤 Chrome / Edge에 "압축해제된 확장 프로그램"으로 로드합니다. 프로젝트 폴더를 등록하고 파일을 정리한 다음 **💾 환경 파일 저장** 을 누릅니다. 쓰기 권한이 있으면 변경 시 자동 저장도 됩니다(0.5초 디바운스). 자세한 내용은 [InterHub 사용설명서](docs/interhub/user-guide.ko.md).
 - **직접 작성.** 그냥 JSON입니다 — [카탈로그 형식](#카탈로그-형식) 참조.
 
 이 저장소에는 샘플 카탈로그 [`.interhub/interhub.config.json`](.interhub/interhub.config.json) 이 함께 들어 있어서, `--root` 에 저장소 루트를 넘기면 곧바로 전부 시험해 볼 수 있습니다.
